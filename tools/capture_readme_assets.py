@@ -43,15 +43,19 @@ def main():
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     zoom_w = None
 
-    status, previous, last = np.zeros(len(spots), int), None, None
+    status, checked, last = np.zeros(len(spots), int), None, None
     for n in range(FRAMES):
         ok, frame = video.read()
         if not ok:
             raise SystemExit("Could not read parking_1920_1080.mp4")
         if n % detect.STEP == 0:
-            for i in detect.spots_to_check(frame, previous, spots):
+            thumbs = detect.thumbnails(frame, spots)
+            changed = detect.spots_to_check(thumbs, checked)
+            for i in changed:
                 status[i] = utils.empty_or_not(detect.crop(frame, spots[i]))
-            previous = frame.copy()
+            if checked is None:
+                checked = thumbs
+            checked[changed] = thumbs[changed]
         out = detect.draw(frame, spots, status)  # also draws the boxes onto frame at full res
         if zoom_w is None:
             zoom_w = cv2.VideoWriter(str(tmp / "zoom.mp4"), fourcc, 30, (zw, zh))

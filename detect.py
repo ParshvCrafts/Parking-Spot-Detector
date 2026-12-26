@@ -11,7 +11,7 @@ import numpy as np
 import utils
 
 STEP = 30            # classify every STEP frames
-DIFF_RATIO = 0.4     # re-classify spots whose change is > 40% of this step's largest change
+MIN_CHANGE = 14      # re-classify spots whose 15x15 picture changed by more than this (mean of 0-255 differences)
 DISPLAY_SCALE = 0.6  # processing stays full-res; only the output is scaled
 
 
@@ -20,13 +20,18 @@ def crop(img, spot):
     return img[y:y + h, x:x + w, :]
 
 
-def spots_to_check(frame, previous_frame, spots):
-    """Indices of spots worth re-classifying: all on the first step, else those whose mean brightness
-    changed by more than DIFF_RATIO of the largest change since the last classified frame."""
-    if previous_frame is None:
-        return np.arange(len(spots))
-    diffs = np.array([abs(np.mean(crop(frame, s)) - np.mean(crop(previous_frame, s))) for s in spots])
-    return np.flatnonzero(diffs / max(diffs.max(), 1e-9) > DIFF_RATIO)
+def thumbnails(frame, spots):
+    """One 15x15 picture per spot, the same size the classifier sees. Float, so differences can go negative."""
+    return np.array([cv2.resize(crop(frame, s), (15, 15)) for s in spots], dtype=np.float32)
+
+
+def spots_to_check(thumbs, last_checked):
+    """Indices of spots worth re-classifying: all on the first step, else those that look different from
+    the last time that spot was classified. Pixels are compared one by one, so a dark car on dark pavement
+    still counts, and each spot is judged alone, so a big change in one can't hide a change in another."""
+    if last_checked is None:
+        return np.arange(len(thumbs))
+    return np.flatnonzero(np.abs(thumbs - last_checked).mean(axis=(1, 2, 3)) > MIN_CHANGE)
 
 
 def draw(frame, spots, spots_status):
@@ -57,7 +62,7 @@ def main():
     fps = video.get(cv2.CAP_PROP_FPS) or 25
 
     spots_status = np.zeros(len(spots), dtype=int)  # 1 = empty
-    previous_frame = None
+    last_checked = None  # per spot: its picture when it was last classified
     writer = None
     frame_nmr = 0
     if not args.no_window:
@@ -65,16 +70,20 @@ def main():
 
     while not args.frames or frame_nmr < args.frames:
         success, frame = video.read()
-        if not success:  # end of the 28 s clip: rewind and keep the spot states (the lot looks the same at frame 0)
+        if not success:  # end of the 28 s clip: rewind and keep the spot states (the filter re-checks what differs)
             video.set(cv2.CAP_PROP_POS_FRAMES, 0)
             success, frame = video.read()
             if not success:
                 raise SystemExit("Could not read parking_1920_1080.mp4")
 
         if frame_nmr % STEP == 0:
-            for i in spots_to_check(frame, previous_frame, spots):
+            thumbs = thumbnails(frame, spots)
+            changed = spots_to_check(thumbs, last_checked)
+            for i in changed:
                 spots_status[i] = utils.empty_or_not(crop(frame, spots[i]))
-            previous_frame = frame.copy()
+            if last_checked is None:
+                last_checked = thumbs
+            last_checked[changed] = thumbs[changed]
 
         out = draw(frame, spots, spots_status)
         if args.save:
