@@ -62,7 +62,7 @@ Evaluated with 5-fold cross-validation **grouped by parking slot**: every test s
 
 Why grouped CV matters: an earlier random image split reported 100%. Each slot contributes ~29 near-identical crops from the same clip, so a random split puts the same slot in train and test and the model only has to recognise it again. Splitting by slot drops the number to an honest 94%.
 
-Misses cluster in about 10 of the 99 labelled slots: cars only partly inside the box, empty spots with painted markings or dark pavement, and spots next to bright cars.
+Misses cluster in about 10 of the 99 labelled slots: cars only partly inside the box, concrete or painted patches, a trailer and a row of shopping carts.
 
 ## Pipeline
 
