@@ -6,9 +6,9 @@ Counts free parking spots in overhead video: each of 396 spots is classified emp
 ![Python](https://img.shields.io/badge/python-3.11-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-![Aerial view of a parking lot with 396 spot boxes, green for empty and red for occupied, and an "Empty: 122 / 396" counter](docs/assets/hero.png)
+![Moving aerial view of a parking lot with 396 spot boxes, green for empty and red for occupied; cars drive through, and the "Empty: 123 / 396" counter changes as they park](docs/assets/hero.webp)
 
-*Output of `detect.py` on the included clip (frame 0).*
+*Output of `detect.py` on the included clip.*
 
 <img src="docs/assets/zoom.gif" width="480" alt="Close-up: a white car turns into spot 183, outlined in yellow; its label changes from EMPTY to OCCUPIED as the car enters">
 

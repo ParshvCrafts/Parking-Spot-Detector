@@ -2,7 +2,7 @@
 
     python tools/capture_readme_assets.py
 
-hero.png     detect.py's annotated output at frame 0
+hero.webp    detect.py's annotated output, animated (frames 30-270)
 zoom.gif     full-res close-up of spot 183 while a car parks in it (frames 120-270)
 crops.png    training crops from data/, top row empty, bottom row occupied
 social-preview.png  1280x640 GitHub social card
@@ -23,6 +23,7 @@ import utils  # noqa: E402
 OUT = ROOT / "docs" / "assets"
 FRAMES = 300
 ZOOM_SPOT, ZOOM_FRAMES = 183, range(120, 270)
+HERO_FRAMES = range(30, 270)
 ZOOM_BOX = (330, 430, 480, 270)  # x, y, w, h around spot 183 at full res
 
 
@@ -41,7 +42,7 @@ def main():
     tmp = Path(tempfile.mkdtemp())
     zx, zy, zw, zh = ZOOM_BOX
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-    zoom_w = None
+    zoom_w = hero_w = None
 
     status, checked, last = np.zeros(len(spots), int), None, None
     for n in range(FRAMES):
@@ -59,6 +60,9 @@ def main():
         out = detect.draw(frame, spots, status)  # also draws the boxes onto frame at full res
         if zoom_w is None:
             zoom_w = cv2.VideoWriter(str(tmp / "zoom.mp4"), fourcc, 30, (zw, zh))
+            hero_w = cv2.VideoWriter(str(tmp / "hero.mp4"), fourcc, 30, out.shape[1::-1])
+        if n in HERO_FRAMES:
+            hero_w.write(out)
         if n in ZOOM_FRAMES:
             sx, sy, sw, sh = spots[ZOOM_SPOT]
             zoom = frame.copy()
@@ -72,8 +76,10 @@ def main():
         if n == 0:
             last = out
     zoom_w.release()
+    hero_w.release()
     video.release()
-    cv2.imwrite(str(OUT / "hero.png"), last)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp / "hero.mp4"), "-vf", "fps=8,scale=1000:-2:flags=lanczos",
+                    "-c:v", "libwebp_anim", "-q:v", "50", "-loop", "0", str(OUT / "hero.webp")], check=True)
     gif(tmp / "zoom.mp4", OUT / "zoom.gif", 12, 480)
 
     # Training crops: 10 slots per class, frame 0, upscaled with nearest so pixels stay honest
