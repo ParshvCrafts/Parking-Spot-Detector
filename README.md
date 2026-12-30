@@ -101,7 +101,6 @@ mask_1920_1080.png          one white blob per parking spot
 parking_1920_1080.mp4       28 s source clip
 svm_model.pkl               trained model
 data/                       labelled crops (empty / non_empty)
-plots/                      histograms of brightness change per spot on the clip
 docs/assets/                README images + social preview
 .github/workflows/tests.yml CI: pytest on every push
 LICENSE                     MIT
